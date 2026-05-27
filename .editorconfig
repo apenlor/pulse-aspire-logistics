@@ -26,6 +26,10 @@ indent_size = 2
 # C# files
 [*.cs]
 
+# Promote code style and naming diagnostics to build-visible warnings.
+dotnet_analyzer_diagnostic.category-Style.severity = warning
+dotnet_analyzer_diagnostic.category-Naming.severity = warning
+
 #### Core EditorConfig Options ####
 
 # Indentation and spacing
@@ -390,4 +394,3 @@ dotnet_naming_style.s_camelcase.required_prefix = s_
 dotnet_naming_style.s_camelcase.required_suffix = 
 dotnet_naming_style.s_camelcase.word_separator = 
 dotnet_naming_style.s_camelcase.capitalization = camel_case
-
