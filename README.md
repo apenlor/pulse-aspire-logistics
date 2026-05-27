@@ -16,16 +16,21 @@ This project explores:
 - Docker Desktop or equivalent container runtime (required by .NET Aspire for provisioning local resources)
 
 ### Running the Project
-*(To be updated as services are added)*
+The project uses the Aspire CLI for a detached, compose-like experience.
 
-Currently, only the orchestration foundation is present. Once services are added, you can start the entire distributed application by running the AppHost:
-
+1. Ensure Docker Desktop is running.
+2. Start the orchestrator in the background:
 ```bash
-dotnet run --project src/Pulse.AppHost/Pulse.AppHost.csproj
+aspire start --apphost src/Pulse.AppHost/Pulse.AppHost.csproj
 ```
-*(Alternatively, you can run `dotnet run` from inside the `src/Pulse.AppHost` directory).*
+3. Open the Dashboard URL printed in the terminal.
+
+To stop the environment:
+```bash
+aspire stop
+```
 
 ## Current Architecture
-* **Pulse.AppHost:** The Orchestrator. This project wires up containers and microservices using fluent C# code.
-* **Pulse.ServiceDefaults:** A shared library containing boilerplate for OpenTelemetry (metrics, tracing, logging) and default resilience policies.
-* *(Services coming soon)*
+* **Pulse.AppHost:** The Orchestrator. Provisions Redis and RabbitMQ containers and automatically wires connection strings into dependent services via environment variables.
+* **Pulse.ServiceDefaults:** Shared cross-cutting concerns, providing unified OpenTelemetry tracing, health checks, and resilience policies.
+* **Pulse.IngestApi:** The Producer. A high-throughput Minimal API that accepts telemetry payloads, performs atomic deduplication using Redis (via `SETNX`), and asynchronously publishes messages to RabbitMQ via MassTransit.

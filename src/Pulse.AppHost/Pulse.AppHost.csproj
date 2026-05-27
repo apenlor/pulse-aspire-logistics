@@ -8,4 +8,13 @@
     <UserSecretsId>b2b3f29d-e2ce-456f-89a5-664fbc7f3293</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.3.5" />
+    <PackageReference Include="Aspire.Hosting.Redis" Version="13.3.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pulse.IngestApi\Pulse.IngestApi.csproj" />
+  </ItemGroup>
+
 </Project>

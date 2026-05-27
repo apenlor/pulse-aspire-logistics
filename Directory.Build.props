@@ -1,0 +1,22 @@
+<Project>
+  <!-- 
+    This file is automatically imported by MSBuild for every project in the solution.
+    It acts like a parent POM in Maven, enforcing global standards. 
+  -->
+  <PropertyGroup>
+    <!-- Forces the compiler to check styling/linting rules during 'dotnet build' -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Tells the compiler to use the most aggressive, up-to-date set of linting rules -->
+    <AnalysisLevel>latest-all</AnalysisLevel>
+
+    <!-- Fails the build if any warning is reported -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- Required so IDE0005 can run during build when warnings are errors -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- Keep strict mode focused on useful signals for this solution -->
+    <NoWarn>$(NoWarn);CS1591;CA1515;CA2007;NU1900</NoWarn>
+  </PropertyGroup>
+</Project>
