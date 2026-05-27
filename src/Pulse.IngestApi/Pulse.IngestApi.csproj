@@ -1,12 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!-- ProjectReference links to another project in the same solution (like a multi-module Maven build) -->
   <ItemGroup>
     <ProjectReference Include="..\Pulse.ServiceDefaults\Pulse.ServiceDefaults.csproj" />
   </ItemGroup>
 
+  <!-- PackageReference pulls from NuGet (equivalent to a Maven/Gradle dependency from Maven Central) -->
   <ItemGroup>
     <PackageReference Include="Aspire.StackExchange.Redis" Version="13.3.5" />
-    <PackageReference Include="MassTransit.RabbitMQ" Version="9.1.1" />
+    <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.9" />
   </ItemGroup>
 
   <PropertyGroup>
