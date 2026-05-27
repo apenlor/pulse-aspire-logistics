@@ -31,6 +31,6 @@ aspire stop
 ```
 
 ## Current Architecture
-* **Pulse.AppHost:** The Orchestrator. Provisions Redis and RabbitMQ containers and wires connection strings.
-* **Pulse.ServiceDefaults:** Shared OpenTelemetry and resilience policies.
-* **Pulse.IngestApi:** The Producer Minimal API. (Domain and endpoints currently being implemented).
+* **Pulse.AppHost:** The Orchestrator. Provisions Redis and RabbitMQ containers and automatically wires connection strings into dependent services via environment variables.
+* **Pulse.ServiceDefaults:** Shared cross-cutting concerns, providing unified OpenTelemetry tracing, health checks, and resilience policies.
+* **Pulse.IngestApi:** The Producer. A high-throughput Minimal API that accepts telemetry payloads, performs atomic deduplication using Redis (via `SETNX`), and asynchronously publishes messages to RabbitMQ via MassTransit.
