@@ -1,13 +1,15 @@
-# Pulse - Intelligent Distributed Logistics
+# Pulse - Intelligent Distributed Logistics 📦🚀
+
+> **Note:** This is a didactic playground and Proof of Concept (POC) project. It is specifically designed as a learning journey for experienced developers (particularly those transitioning from Java/Spring) to explore the modern .NET ecosystem. 
 
 ## Overview
-Pulse is a cloud-native logistics platform designed to demonstrate **.NET Aspire** as an orchestration solution, while showcasing modern **C# 14** domain capabilities. 
+Pulse is a cloud-native logistics platform built to demonstrate **.NET Aspire** as a complete orchestration solution, while simultaneously showcasing modern **C# 14** domain capabilities. Rather than just a standard CRUD app, it focuses on real-time event processing and high-performance algorithms.
 
-This project explores:
-- Orchestration as Code (.NET Aspire)
-- Message-Driven Architecture (MassTransit / RabbitMQ)
-- High-Performance C# Algorithms (Frozen Collections, Pattern Matching)
-- Observability and Resilience
+This project explores and maps concepts between ecosystems:
+- **Orchestration as Code:** .NET Aspire (analogous to Docker Compose + Spring Cloud).
+- **Message-Driven Architecture:** MassTransit with RabbitMQ (analogous to Spring Cloud Stream).
+- **High-Performance C# Algorithms:** `FrozenSet` and Pattern Matching for pure, side-effect-free domain logic.
+- **Observability and Resilience:** Distributed OpenTelemetry tracing and standardized health checks.
 
 ## Getting Started
 
@@ -34,3 +36,4 @@ aspire stop
 * **Pulse.AppHost:** The Orchestrator. Provisions Redis and RabbitMQ containers and automatically wires connection strings into dependent services via environment variables.
 * **Pulse.ServiceDefaults:** Shared cross-cutting concerns, providing unified OpenTelemetry tracing, health checks, and resilience policies.
 * **Pulse.IngestApi:** The Producer. A high-throughput Minimal API that accepts telemetry payloads, performs atomic deduplication using Redis (via `SETNX`), and asynchronously publishes messages to RabbitMQ via MassTransit.
+* **Pulse.Processor (Logic Core):** A pure domain logic engine. It uses high-performance `FrozenSet` lookups and modern C# Switch Expressions to evaluate package risk based on incoming telemetry data, completely decoupled from infrastructure concerns.
