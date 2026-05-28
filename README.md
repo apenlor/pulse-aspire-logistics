@@ -1,39 +1,107 @@
 # Pulse - Intelligent Distributed Logistics 📦🚀
 
-> **Note:** This is a didactic playground and Proof of Concept (POC) project. It is specifically designed as a learning journey for experienced developers (particularly those transitioning from Java/Spring) to explore the modern .NET ecosystem. 
+> **Note:** This is a didactic playground and Proof of Concept (POC) project. It is specifically designed as a learning journey for experienced developers (particularly those transitioning from Java/Spring) to explore the modern .NET ecosystem.
+
+## Table of Contents
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [The Rosetta Stone (Java to .NET)](#the-rosetta-stone-java-to-net)
+- [Component Breakdown](#component-breakdown)
+- [Getting Started & Verification](#getting-started--verification)
+  - [Prerequisites](#prerequisites)
+  - [Running the Project](#running-the-project)
 
 ## Overview
-Pulse is a cloud-native logistics platform built to demonstrate **.NET Aspire** as a complete orchestration solution, while simultaneously showcasing modern **C# 14** domain capabilities. Rather than just a standard CRUD app, it focuses on real-time event processing and high-performance algorithms.
+Pulse is a cloud-native logistics platform built to demonstrate **.NET Aspire** as a complete orchestration solution, while simultaneously showcasing modern **C# 14** domain capabilities. Rather than just a standard CRUD app, it focuses on real-time event processing, decoupled messaging, and high-performance algorithms.
 
 This project explores and maps concepts between ecosystems:
 - **Orchestration as Code:** .NET Aspire (analogous to Docker Compose + Spring Cloud).
 - **Message-Driven Architecture:** MassTransit with RabbitMQ (analogous to Spring Cloud Stream).
 - **High-Performance C# Algorithms:** `FrozenSet` and Pattern Matching for pure, side-effect-free domain logic.
+- **Data Persistence:** Entity Framework Core with PostgreSQL.
 - **Observability and Resilience:** Distributed OpenTelemetry tracing and standardized health checks.
 
-## Getting Started
+## Architecture
+
+```mermaid
+graph TD
+    Client((Client)) -->|POST /telemetry| API(Pulse.IngestApi<br/>Minimal API)
+    
+    subgraph Infrastructure
+        Redis[(Redis Cache)]
+        RabbitMQ((RabbitMQ Broker))
+        Postgres[(PostgreSQL)]
+    end
+    
+    API <-->|1. Deduplication| Redis
+    API -->|2. Publish| RabbitMQ
+    
+    RabbitMQ -->|3. Consume| Processor(Pulse.Processor<br/>Worker)
+    
+    subgraph Domain Logic
+        Evaluator{PackageEvaluator<br/>Pure C# Rules}
+    end
+    
+    Processor <-->|4. Evaluate| Evaluator
+    Processor -->|5. Persist| Postgres
+
+    AppHost["Pulse.AppHost (.NET Aspire)"] -.->|Orchestrates, Injects & Synchronizes| Infrastructure
+```
+
+## The Rosetta Stone (Java to .NET)
+
+For developers coming from the JVM, here is how the core concepts map in this project:
+
+| .NET Concept | Java / Spring Equivalent |
+| :--- | :--- |
+| **.NET Aspire** | Docker Compose + Spring Cloud / Testcontainers |
+| **Minimal APIs** | Spring WebFlux / `@RestController` |
+| **MassTransit** | Spring Cloud Stream / `@RabbitListener` |
+| **Entity Framework Core** | Spring Data JPA / Hibernate |
+| **Primary Constructors (C# 12)** | Lombok `@RequiredArgsConstructor` |
+| **FrozenSet (C# 12)** | Guava `ImmutableSet` / `Set.copyOf` |
+| **Extension Methods** | *No direct equivalent (Static utils)* |
+
+## Component Breakdown
+
+*   **Pulse.AppHost:** The Orchestrator. Provisions Redis, RabbitMQ, and PostgreSQL containers. It automatically wires connection strings into dependent services and uses `.WaitFor()` to manage startup order and avoid race conditions.
+*   **Pulse.ServiceDefaults:** Shared cross-cutting concerns, providing unified OpenTelemetry tracing, health checks, and resilience policies.
+*   **Pulse.IngestApi:** The Producer. A high-throughput Minimal API that accepts telemetry payloads, performs atomic deduplication using Redis (via `SETNX`), and asynchronously publishes messages to RabbitMQ using MassTransit.
+*   **Pulse.Processor (Logic Core & Consumer):** A MassTransit worker that consumes messages from RabbitMQ. It applies pure domain logic (`PackageEvaluator`) using `FrozenSet` and C# Switch Expressions to evaluate package risk, then persists the result to PostgreSQL using an EF Core `DbContext`.
+
+## Getting Started & Verification
 
 ### Prerequisites
 - [.NET SDK](https://dotnet.microsoft.com/download) (10.0 or latest stable)
-- Docker Desktop or equivalent container runtime (required by .NET Aspire for provisioning local resources)
+- Docker Desktop or equivalent container runtime (required by .NET Aspire to spin up backing services)
 
 ### Running the Project
-The project uses the Aspire CLI for a detached, compose-like experience.
 
-1. Ensure Docker Desktop is running.
-2. Start the orchestrator in the background:
+1. Ensure Docker is running, then start the orchestrator from the repository root:
 ```bash
-aspire start --apphost src/Pulse.AppHost/Pulse.AppHost.csproj
+aspire start
 ```
-3. Open the Dashboard URL printed in the terminal.
+*(If you prefer the CLI, `dotnet run --project src/Pulse.AppHost/Pulse.AppHost.csproj` also works).*
 
-To stop the environment:
+2. **Open the Aspire Dashboard:** Look at the terminal output and click the link to the Aspire Dashboard (e.g., `https://localhost:12345`). 
+3. **Find the API Port:** In the dashboard's "Resources" tab, find the `api` project and copy its HTTP endpoint port.
+4. **Send a Telemetry Payload:** Open a new terminal and fire this cURL command (replace `[API_PORT]` with your actual port). We are sending a temperature of `40.0` to trigger our business rules:
+
 ```bash
-aspire stop
+curl -X POST http://localhost:[API_PORT]/telemetry \
+     -H "Content-Type: application/json" \
+     -d '{
+           "PackageId": "11111111-2222-3333-4444-555555555555",
+           "Origin": "RegionA",
+           "Weight": 10.5,
+           "Temperature": 40.0,
+           "Timestamp": "2026-05-28T12:00:00Z"
+         }'
 ```
 
-## Current Architecture
-* **Pulse.AppHost:** The Orchestrator. Provisions Redis and RabbitMQ containers and automatically wires connection strings into dependent services via environment variables.
-* **Pulse.ServiceDefaults:** Shared cross-cutting concerns, providing unified OpenTelemetry tracing, health checks, and resilience policies.
-* **Pulse.IngestApi:** The Producer. A high-throughput Minimal API that accepts telemetry payloads, performs atomic deduplication using Redis (via `SETNX`), and asynchronously publishes messages to RabbitMQ via MassTransit.
-* **Pulse.Processor (Logic Core):** A pure domain logic engine. It uses high-performance `FrozenSet` lookups and modern C# Switch Expressions to evaluate package risk based on incoming telemetry data, completely decoupled from infrastructure concerns.
+5. **Witness Distributed Tracing:** Go back to the Aspire Dashboard, click on **Traces**, and marvel at the magic. You should see a single distributed trace encompassing:
+   - The HTTP `POST` hitting the API.
+   - The Redis `SET` command checking deduplication.
+   - The MassTransit message being published to RabbitMQ.
+   - The Processor consuming the message from RabbitMQ.
+   - The EF Core executing an `INSERT` statement in PostgreSQL.
