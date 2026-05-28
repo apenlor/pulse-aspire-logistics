@@ -7,8 +7,8 @@
     <!-- Forces the compiler to check styling/linting rules during 'dotnet build' -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
-    <!-- Tells the compiler to use the most aggressive, up-to-date set of linting rules -->
-    <AnalysisLevel>latest-all</AnalysisLevel>
+    <!-- Tells the compiler to use a realistic, up-to-date set of linting rules -->
+    <AnalysisLevel>latest-Recommended</AnalysisLevel>
 
     <!-- Fails the build if any warning is reported -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

@@ -12,14 +12,16 @@ builder.AddServiceDefaults();
 // Registers the Redis IConnectionMultiplexer using the "cache" resource from the AppHost.
 builder.AddRedisClient("cache");
 
-// Configures MassTransit (equivalent to Spring Cloud Stream/RabbitTemplate) and registers IPublishEndpoint.
-builder.Services.AddMassTransit(x =>
-{
-    x.UsingRabbitMq((context, cfg) =>
+// Registers the RabbitMQ IConnectionMultiplexer using the "messaging" resource from the AppHost.
+builder.AddRabbitMQClient("messaging");
+
+// Configures MassTransit and registers IPublishEndpoint. MassTransit uses the Aspire RabbitMQ connection under the hood.
+builder.Services.AddMassTransit(x => x.UsingRabbitMq((context, cfg) =>
     {
-        cfg.Host("messaging"); // Maps to the RabbitMQ resource from the AppHost.
-    });
-});
+        var configuration = context.GetRequiredService<IConfiguration>();
+        var connectionString = configuration.GetConnectionString("messaging");
+        cfg.Host(connectionString);
+    }));
 
 var app = builder.Build();
 

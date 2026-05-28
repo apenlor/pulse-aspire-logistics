@@ -9,12 +9,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.3.5" />
     <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.3.5" />
     <PackageReference Include="Aspire.Hosting.Redis" Version="13.3.5" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Pulse.IngestApi\Pulse.IngestApi.csproj" />
+    <ProjectReference Include="..\Pulse.Processor\Pulse.Processor.csproj" />
   </ItemGroup>
 
 </Project>

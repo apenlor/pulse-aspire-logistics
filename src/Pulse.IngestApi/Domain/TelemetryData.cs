@@ -1,3 +1,5 @@
+using MassTransit;
+
 namespace Pulse.IngestApi.Domain;
 
 /// <summary>
@@ -5,6 +7,8 @@ namespace Pulse.IngestApi.Domain;
 /// </summary>
 // 'sealed' prevents inheritance.
 // 'record' is a reference type with value-based equality, ideal for immutable DTOs.
+[EntityName("telemetry-events")]
+[MessageUrn("telemetry-data")]
 public sealed record TelemetryData(
     Guid PackageId,
     string Origin,
