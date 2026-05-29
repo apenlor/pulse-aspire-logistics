@@ -71,6 +71,7 @@ For developers coming from the JVM, here is how the core concepts map in this pr
 *   **Pulse.IngestApi:** The Producer. A high-throughput Minimal API that accepts telemetry payloads, performs atomic deduplication using Redis (via `SETNX`), and asynchronously publishes messages to RabbitMQ using MassTransit.
 *   **Pulse.Processor (Logic Core & Consumer):** A MassTransit worker that consumes messages from RabbitMQ. It applies pure domain logic (`PackageEvaluator`) using `FrozenSet` and C# Switch Expressions to evaluate package risk, then persists the result to PostgreSQL using an EF Core `DbContext`.
 *   **Pulse.Tests (Integration Testing):** An xUnit project that uses `Aspire.Hosting.Testing` to spin up ephemeral instances of the entire architecture (Redis, RabbitMQ, Postgres, API, and Processor). It executes full End-to-End (E2E) flows to validate data ingestion and asynchronous eventual consistency.
+*   **Pulse.Processor.Tests (Unit Testing):** A dedicated xUnit project for the pure domain logic in `Pulse.Processor`. It validates rule evaluation quickly and deterministically without Aspire, Docker, or any external infrastructure.
 
 ## Integration Testing & Eventual Consistency
 
@@ -83,6 +84,15 @@ We use `Aspire.Hosting.Testing` (`DistributedApplicationTestingBuilder`) to dyna
 To run the integration tests:
 ```bash
 dotnet test src/Pulse.Tests/Pulse.Tests.csproj
+```
+
+## Unit Testing The Domain
+
+The project also includes fast unit tests for the pure rule engine in `Pulse.Processor`. These tests do not start containers and are intended to validate domain behavior in isolation.
+
+To run the unit tests:
+```bash
+dotnet test src/Pulse.Processor.Tests/Pulse.Processor.Tests.csproj
 ```
 
 ## Getting Started & Verification

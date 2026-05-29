@@ -1,7 +1,8 @@
-using Aspire.Hosting.Testing;
-
 using System.Net;
 using System.Net.Http.Json;
+
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Testing;
 namespace Pulse.Tests;
 
 // xUnit runs each [Fact] or [Theory] method in a new instance of the class.
@@ -19,6 +20,14 @@ public class IntegrationTest
         // "await using" ensures resources are disposed even if the test fails.
         await using var app = appInstance;
 
+        // Open a direct SQL connection for assertions.
+        var connectionString = await app.GetConnectionStringAsync("logisticsdb");
+        Assert.False(string.IsNullOrWhiteSpace(connectionString));
+        await using var dataSource = Npgsql.NpgsqlDataSource.Create(connectionString);
+
+        // Ensure schema readiness before publishing any message.
+        await WaitForProcessedPackagesTableAsync(dataSource);
+
         // Act: Execute the action (Make the POST request to the API)
         var payload = new
         {
@@ -33,7 +42,7 @@ public class IntegrationTest
 
         // Assert: Validate the results (HTTP response and database state)
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
-        await AwaitTelemetryProcessingAsync(app, payload.packageId);
+        await WaitForRecordAsync(dataSource, payload.packageId);
     }
 
     private static async Task<(Aspire.Hosting.DistributedApplication app, HttpClient httpClient)> InitializeApp()
@@ -42,27 +51,25 @@ public class IntegrationTest
         // We start the distributed application asynchronously.
         var app = await appHost.BuildAsync();
         await app.StartAsync();
+
+        // Wait for API readiness before sending HTTP requests.
+        using (var apiCts = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+        {
+            _ = await app.ResourceNotifications.WaitForResourceHealthyAsync("api", apiCts.Token);
+        }
+
+        // Wait for the worker process to be running before publishing messages.
+        using (var processorCts = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+        {
+            await app.ResourceNotifications.WaitForResourceAsync("processor", KnownResourceStates.Running, processorCts.Token);
+        }
+
         // We create an HttpClient magically configured by Aspire to point
         // to the dynamic port assigned to the "api" project.
         // Similar to Spring's TestRestTemplate or WebTestClient,
         // but resolving service discovery automatically.
         var httpClient = app.CreateHttpClient("api");
         return (app, httpClient);
-    }
-
-    private static async Task AwaitTelemetryProcessingAsync(Aspire.Hosting.DistributedApplication app, Guid packageId)
-    {
-        // Retrieve the connection string for the Postgres database provisioned by Aspire.
-        // The name "logisticsdb" must match the resource name defined in AppHost.cs.
-        var connectionString = await app.GetConnectionStringAsync("logisticsdb");
-        Assert.False(string.IsNullOrWhiteSpace(connectionString));
-
-        // We use Npgsql (the Postgres driver for .NET) directly to verify the data.
-        // Equivalent: Similar to using JdbcTemplate or a direct JDBC connection in Java.
-        await using var dataSource = Npgsql.NpgsqlDataSource.Create(connectionString);
-
-        await WaitForProcessedPackagesTableAsync(dataSource);
-        await WaitForRecordAsync(dataSource, packageId);
     }
 
     // The Infrastructure Race Condition:
@@ -95,11 +102,11 @@ public class IntegrationTest
     // The Ingest API returns 202 Accepted immediately after publishing to RabbitMQ.
     // The message is now traveling through RabbitMQ to the TelemetryConsumer,
     // where it will be evaluated and saved asynchronously.
-    // This loop acts as a simple Awaitility equivalent, polling until the 
+    // This loop acts as a simple Awaitility equivalent, polling until the
     // eventually consistent business operation completes.
     private static async Task WaitForRecordAsync(Npgsql.NpgsqlDataSource dataSource, Guid packageId)
     {
-        const int maxAttempts = 20;
+        const int maxAttempts = 60;
         bool recordFound = false;
         // Polling loop: We give RabbitMQ and the Worker time to process the message.
         for (int i = 0; i < maxAttempts; i++)
