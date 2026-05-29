@@ -61,6 +61,8 @@ For developers coming from the JVM, here is how the core concepts map in this pr
 | **Primary Constructors (C# 12)** | Lombok `@RequiredArgsConstructor` |
 | **FrozenSet (C# 12)** | Guava `ImmutableSet` / `Set.copyOf` |
 | **Extension Methods** | *No direct equivalent (Static utils)* |
+| **xUnit (`[Fact]`, `[Theory]`)** | JUnit 5 (`@Test`, `@ParameterizedTest`) |
+| **Aspire.Hosting.Testing** | `@SpringBootTest` + Testcontainers |
 
 ## Component Breakdown
 
@@ -68,6 +70,30 @@ For developers coming from the JVM, here is how the core concepts map in this pr
 *   **Pulse.ServiceDefaults:** Shared cross-cutting concerns, providing unified OpenTelemetry tracing, health checks, and resilience policies.
 *   **Pulse.IngestApi:** The Producer. A high-throughput Minimal API that accepts telemetry payloads, performs atomic deduplication using Redis (via `SETNX`), and asynchronously publishes messages to RabbitMQ using MassTransit.
 *   **Pulse.Processor (Logic Core & Consumer):** A MassTransit worker that consumes messages from RabbitMQ. It applies pure domain logic (`PackageEvaluator`) using `FrozenSet` and C# Switch Expressions to evaluate package risk, then persists the result to PostgreSQL using an EF Core `DbContext`.
+*   **Pulse.Tests (Integration Testing):** An xUnit project that uses `Aspire.Hosting.Testing` to spin up ephemeral instances of the entire architecture (Redis, RabbitMQ, Postgres, API, and Processor). It executes full End-to-End (E2E) flows to validate data ingestion and asynchronous eventual consistency.
+*   **Pulse.Processor.Tests (Unit Testing):** A dedicated xUnit project for the pure domain logic in `Pulse.Processor`. It validates rule evaluation quickly and deterministically without Aspire, Docker, or any external infrastructure.
+
+## Integration Testing & Eventual Consistency
+
+We use `Aspire.Hosting.Testing` (`DistributedApplicationTestingBuilder`) to dynamically boot up Docker containers for all our dependencies (Postgres, RabbitMQ, Redis) and our microservices without needing a separate Testcontainers dependency.
+
+**The Race Conditions:** In an asynchronous event-driven architecture, returning `202 Accepted` from an API does not mean the data is in the database. Our tests handle two fundamental race conditions:
+    *   *Infrastructure Race Condition:* We poll Postgres metadata (`information_schema.tables`) to wait for EF Core migrations (executed by the worker on startup) to finish before attempting business queries.
+    *   *Business Race Condition:* We implement an Awaitility-like polling loop to wait for the message to travel through RabbitMQ and be persisted by the background worker.
+
+To run the integration tests:
+```bash
+dotnet test src/Pulse.Tests/Pulse.Tests.csproj
+```
+
+## Unit Testing The Domain
+
+The project also includes fast unit tests for the pure rule engine in `Pulse.Processor`. These tests do not start containers and are intended to validate domain behavior in isolation.
+
+To run the unit tests:
+```bash
+dotnet test src/Pulse.Processor.Tests/Pulse.Processor.Tests.csproj
+```
 
 ## Getting Started & Verification
 
