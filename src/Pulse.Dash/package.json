@@ -24,6 +24,8 @@
     "vue-router": "^5.0.7"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.7"
+    "@nuxt/test-utils": "^4.0.3",
+    "@vitejs/plugin-vue": "^6.0.7",
+    "happy-dom": "^20.10.1"
   }
 }
