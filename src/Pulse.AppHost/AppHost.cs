@@ -24,7 +24,7 @@ builder.AddProject<Projects.Pulse_Processor>("processor")
 builder.AddNpmApp("dash", "../Pulse.Dash", "dev")
        .WithReference(api)
        .WaitFor(api)
-       .WithEnvironment("VITE_NODE_IPC", "false") // macOS socket crash workaround
+       .WithEnvironment("NUXT_API_URL", api.GetEndpoint("http"))
        .WithHttpEndpoint(env: "PORT")
        .WithExternalHttpEndpoints();
 
