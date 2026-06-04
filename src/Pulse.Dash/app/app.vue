@@ -1,6 +1,9 @@
 <template>
   <div>
+    <!-- NuxtRouteAnnouncer is good for accessibility (screen readers) -->
     <NuxtRouteAnnouncer />
-    <NuxtWelcome />
+
+    <!-- NuxtPage is the router outlet -->
+    <NuxtPage />
   </div>
 </template>
