@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import RiskFilter from "../../components/ui/RiskFilter.vue";
+import RiskFilter from "../../app/components/ui/RiskFilter.vue";
 
 describe("RiskFilter.vue", () => {
   it("renders all filter options", () => {

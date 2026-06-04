@@ -1,13 +1,16 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  compatibilityDate: '2025-07-15',
+  compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
-  
+  // Register our essential Nuxt modules for auto-imports
+  modules: ["@pinia/nuxt", "@vueuse/nuxt"],
+  // Correct top-level PostCSS configuration for Nuxt 4 + Tailwind v4
+  postcss: {
+    plugins: {
+      "@tailwindcss/postcss": {},
+    },
+  },
   // Defines server-side and client-side configuration
   runtimeConfig: {
-    // These keys are server-side only (hidden from the browser)
-    apiUrl: 'http://localhost:5000', // Fallback, will be overridden by NUXT_API_URL from Aspire
-    
-    // public: { ... } // Keys here would be exposed to the Vue app in the browser
-  }
-})
+    apiUrl: "http://localhost:5000",
+  },
+});
