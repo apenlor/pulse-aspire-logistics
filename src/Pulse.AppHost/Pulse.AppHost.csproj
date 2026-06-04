@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Pulse.IngestApi\Pulse.IngestApi.csproj" />
     <ProjectReference Include="..\Pulse.Processor\Pulse.Processor.csproj" />
+    <ProjectReference Include="..\Pulse.Simulator\Pulse.Simulator.csproj" />
   </ItemGroup>
 
 </Project>

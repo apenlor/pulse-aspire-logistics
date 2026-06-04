@@ -1,5 +1,7 @@
 # Pulse - Intelligent Distributed Logistics 📦🚀
 
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/d6806f9a6f8a427c8492f9e4999fc6e0)](https://app.codacy.com/gh/apenlor/pulse-aspire-logistics/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
+
 > **Note:** This is a didactic playground and Proof of Concept (POC) project. It is specifically designed as a learning journey for experienced developers (particularly those transitioning from Java/Spring) to explore the modern .NET and Vue ecosystems.
 
 ## Table of Contents
@@ -80,6 +82,7 @@ For developers coming from the JVM, here is how the core concepts map in this pr
 *   **Pulse.IngestApi:** The Producer & Broadcaster. A high-throughput Minimal API that accepts telemetry payloads, performs atomic deduplication using Redis (via `SETNX`), asynchronously publishes messages to RabbitMQ using MassTransit, and exposes an SSE endpoint (`/stream`) for real-time dashboard updates.
 *   **Pulse.Processor (Logic Core & Consumer):** A MassTransit worker that consumes messages from RabbitMQ. It applies pure domain logic (`PackageEvaluator`) using `FrozenSet` and C# Switch Expressions to evaluate package risk, then persists the result to PostgreSQL using an EF Core `DbContext`.
 *   **Pulse.Dash (Frontend):** A Nuxt 4 + Vue 3.5 real-time dashboard. Uses Nuxt server routes as a BFF (Backend-For-Frontend) to proxy the SSE stream, Vue Composables (`useTelemetryStream`, `useRiskAnalyzer`) for reactive domain logic, and Pinia (`useLogisticsStore`) for global app state, completely separating business logic from presentational Tailwind v4 components.
+*   **Pulse.Simulator:** A background worker service also orchestrated by Aspire. It mimics real-world telemetry sources by continuously generating and sending random `ProcessedPackageEvent` payloads to the API.
 *   **Pulse.Tests (Integration Testing):** An xUnit project that uses `Aspire.Hosting.Testing` to spin up ephemeral instances of the entire backend architecture.
 *   **Pulse.Processor.Tests (Unit Testing):** A dedicated xUnit project for the pure domain logic in `Pulse.Processor`.
 
@@ -96,31 +99,22 @@ For the real-time telemetry feed, we use **Server-Sent Events (SSE)** instead of
 - Node.js (v20+) and npm (for the Nuxt frontend)
 - Docker Desktop or equivalent container runtime (required by .NET Aspire to spin up backing services)
 
-### Running the Project
+### Running the Project & The E2E Simulation
 
 1. Ensure Docker is running, then start the orchestrator from the repository root:
 ```bash
 aspire start
 ```
-*(If you prefer the CLI, `dotnet run --project src/Pulse.AppHost/Pulse.AppHost.csproj` also works).*
 
 2. **Open the Aspire Dashboard:** Look at the terminal output and click the link to the Aspire Dashboard (e.g., `https://localhost:12345`). 
-3. **Open Pulse Dash:** In the Aspire dashboard's "Resources" tab, locate the `frontend` (or `pulse-dash`) project and click its endpoint link to open the Vue dashboard.
-4. **Find the API Port:** Also in the "Resources" tab, find the `api` project and copy its HTTP endpoint port.
-5. **Send a Telemetry Payload:** Open a new terminal and fire this cURL command (replace `[API_PORT]` with your actual port). We are sending a temperature of `40.0` to trigger our business rules:
-
-```bash
-curl -X POST http://localhost:[API_PORT]/telemetry \
-     -H "Content-Type: application/json" \
-     -d '{
-           "PackageId": "11111111-2222-3333-4444-555555555555",
-           "Origin": "RegionA",
-           "Weight": 10.5,
-           "Temperature": 40.0,
-           "Timestamp": "2026-05-28T12:00:00Z"
-         }'
-```
-
-6. **Witness the Updates:** 
-   - Check the **Pulse Dash** browser tab. The new package event will appear live on the screen!
-   - Check the **Aspire Dashboard -> Traces**. You will see the complete distributed trace of the event flowing from the HTTP POST, through Redis and RabbitMQ, into PostgreSQL, and eventually triggering the SSE broadcast.
+3. **Open Pulse Dash:** In the Aspire dashboard's "Resources" tab, locate the `dash` project and click its endpoint link to open the Vue dashboard.
+4. **Observe the Live Simulation:**
+   - Go to the Pulse Dash browser tab. You will see the **Connection Status** badge show "CONNECTING" and then "OPEN".
+   - Thanks to the `Pulse.Simulator` orchestrated by Aspire, you don't need to manually send cURL requests. You will automatically see the telemetry list continuously populate with new packages (1 per second) without needing to refresh.
+   - Watch the top metrics widgets automatically increment total and risk counts.
+5. **Test Reactive Filtering:**
+   - Click the "HazardHeat" filter on the dashboard. Verify the list instantly snaps to show only high-temperature packages, even as new ones arrive in real-time.
+6. **Witness Distributed Tracing:** 
+   - Go back to the Aspire Dashboard and open the **Traces** tab.
+   - Click on a trace and observe the **Full End-to-End Journey**. You will see a single timeline spanning:
+     `Simulator (HTTP POST) -> IngestApi -> Redis (SETNX) -> RabbitMQ (Publish) -> Processor (Consume) -> Postgres (INSERT)`.

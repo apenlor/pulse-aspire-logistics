@@ -28,4 +28,9 @@ builder.AddNpmApp("dash", "../Pulse.Dash", "dev")
        .WithHttpEndpoint(env: "PORT")
        .WithExternalHttpEndpoints();
 
+// 5. Add the Simulator to generate load
+builder.AddProject<Projects.Pulse_Simulator>("simulator")
+       .WithReference(api)
+       .WaitFor(api);
+
 builder.Build().Run();
