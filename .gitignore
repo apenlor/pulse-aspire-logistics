@@ -59,3 +59,19 @@ nunit-*.xml
 #project files
 docs/
 AGENTS.md
+
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Misc
+.DS_Store
+.fleet
+.idea
