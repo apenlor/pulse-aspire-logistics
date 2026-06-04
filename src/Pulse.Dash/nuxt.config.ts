@@ -3,7 +3,9 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   // Register our essential Nuxt modules for auto-imports
   modules: ["@pinia/nuxt", "@vueuse/nuxt"],
-  // Correct top-level PostCSS configuration for Nuxt 4 + Tailwind v4
+  // 1. Inject our global CSS
+  css: ["~/assets/css/main.css"],
+  // 2. PostCSS configuration
   postcss: {
     plugins: {
       "@tailwindcss/postcss": {},
