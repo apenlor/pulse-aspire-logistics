@@ -31,5 +31,19 @@ public class TelemetryConsumer(LogisticsDbContext dbContext) : IConsumer<Telemet
         // This executes asynchronously (Non-Blocking I/O).
         _ = dbContext.Packages.Add(entity);
         _ = await dbContext.SaveChangesAsync();
+
+        // 4. PUBLISH DOMAIN EVENT
+        // After processing and saving, we emit an event so other services (like our SSE dashboard)
+        // can react to this state change.
+        var processedEvent = new ProcessedPackageEvent(
+            data.PackageId,
+            data.Origin,
+            data.Weight,
+            data.Temperature,
+            grade,
+            entity.ProcessedAt
+        );
+
+        await context.Publish(processedEvent);
     }
 }
